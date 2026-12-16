@@ -1,0 +1,1040 @@
+import mysql.connector as mycon
+import datetime as dt
+import csv
+import prettytable as pt
+from PIL import Image
+img = Image.open("image_auto.jpg")
+img.show()
+con=mycon.connect(host='localhost', user='root', password='ROOT', database='employee')
+def welcome(): #WELCOME FILE
+    print("------------------------------------------------------------")
+    print("|         WELCOME TO AUTOMOBILE MANAGEMENT SYSTEM:-        |")
+    print("|            ", dt.datetime.now(), "                  |")
+    print("------------------------------------------------------------")
+welcome()
+def login(): #START UP MENU
+    print("------------------------------------------------------------")
+    print("                            LOGIN:-                         ")
+    print("------------------------------------------------------------")
+    print("1. Sign up")
+    print("2. Login")
+    print("3. Admin Login")
+    print("4. Reset Password/Username")
+    print("5. Exit")
+    print("------------------------------------------------------------")
+    chr=int(input("Enter your choice :-"))
+    if chr == 1:
+        register_list()
+    elif chr == 2:
+        login_list()
+    elif chr == 3:
+        admin_login()
+    elif chr == 4:
+        reset()
+    else:
+        print("Thank you")
+def register_list(): #TO SIGN UP
+    print("------------------------------------------------------------")
+    print("                           REGISTER                         ")
+    print("------------------------------------------------------------")
+    username = input("Enter your username:- ")
+    password = input("Enter your password (Add atleast 1 Special_Char):- ")
+    special_chars = "#@$$%^$%^(&):><?/[]"
+    flag=0
+    for i in password:
+        if i in special_chars:
+            flag=flag+1
+        else:
+            continue
+    if flag == 0:
+        print("Password must contain at least one special character! Please try again.")
+        login()
+        return
+    password2 = input("Re-enter your password:- ")
+    if password == password2:
+        with open("users.csv", mode='a', newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow([username, password])
+        print("------------------------------------------------------------")
+        print("                   REGISTERED SUCCESSFULLY                  ")
+        print("------------------------------------------------------------")
+    else:
+        print("Passwords do not match! Please try again.")
+        login()
+def login_list(): #TO SIGN IN
+    print("------------------------------------------------------------")
+    print("                            LOGIN                           ")
+    print("------------------------------------------------------------")
+    a=input("Enter username:-")
+    b=input("Enter your password:-")
+    with open("users.csv", mode="r") as f:
+        r = csv.reader(f)
+        for row in r:
+            if row == [a,b]:
+                print("------------------------------------------------------------")
+                print("                   LOGGED IN SUCCESSFULLY                   ")
+                print("------------------------------------------------------------")
+                main_user()
+                return True
+        else:
+            print("try again")
+            login()
+            
+def admin_login(): #TO SIGN IN TO ADMIN
+    print("------------------------------------------------------------")
+    print("                        ADMIN LOGIN                         ")
+    print("------------------------------------------------------------")
+    a=input("Enter username:-")
+    b=input("Enter your password:-")
+    with open("admin.csv", mode="r") as f:
+        r2 = csv.reader(f)
+        for row in r2:
+            if row == [a,b]:
+                print("------------------------------------------------------------")
+                print("                   LOGGED IN SUCCESSFULLY                   ")
+                print("------------------------------------------------------------")
+                admin1()
+                return True
+        else:
+            print("try again")
+            login()
+def reset(): #TO CHANGE THE PASSWORD
+    a=input("Enter existing username:-")
+    b=input("Enter your password:-")
+    with open("users.csv", mode="r") as f:
+        r = csv.reader(f)
+        for row in r:
+            if row == [a,b]:
+                a=input("Enter existing username:-")
+                b=input("Enter your NEW password:-")
+                special_chars="#@$$%^$%^(&):><?/[]"
+                flag = 0
+                for i in b:
+                    if i in special_chars:
+                        flag=flag+1
+                    else:
+                        continue
+                if flag == 0:
+                    print("Password must contain at least one special character! Please try again.")
+                    login()
+                    return
+                else:
+                    password2 = input("Re-enter your NEW password:- ")
+                    if b==password2:
+                        with open("users.csv", mode='a+', newline="") as f:
+                            writer = csv.writer(f)
+                            writer.writerow([a, b])
+                            print("------------------------------------------------------------")
+                            print("       THE USERNAME/PASSWORD HAS SUCCESSFULLY CHANGE        ")
+                            print("------------------------------------------------------------")
+                            login()
+                    else:
+                        print("Please try again")
+                        login()
+def main_user(): #MAIN INTERFACE
+    while True:
+        print("------------------------------------------------------------")
+        print("                         WELCOME!!                          ")
+        print("------------------------------------------------------------")
+        print("1. Sell a Vehicle")
+        print("2. View Available Vehicles")
+        print("3. Available Discounts")
+        print("4. Reset")
+        print("5. More Features (Feedback, Test Drive, Service, Search)")
+        print("6. Exit")
+        print("------------------------------------------------------------")
+        chr=int(input("Enter your choice :-"))
+        if chr == 1:
+            add_car()
+        elif chr == 2:
+            view_cars()
+        elif chr == 3:
+            discounts()
+        elif chr == 4:
+            reset()
+            break
+        elif chr == 5:
+            customer_extras_menu()
+        elif chr == 6:
+            print("Thank you")
+            break
+        else:
+            print("Invalid choice, try again")
+def add_car():
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    cursor = con.cursor()
+    vin = input("Enter VIN: ")
+    make = input("Enter Make: ")
+    model = input("Enter Model: ")
+    colour = input("Enter colour: ")
+    q = "INSERT INTO cars (vin, make, model, colour) VALUES (%s, %s, %s, %s)"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q, (vin, make, model, colour))
+        con.commit()
+        print("Car added successfully!")
+    except:
+        print("Failed to add car")
+    finally:
+        cursor.close()
+def view_cars():
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    q = "SELECT vin, make, model, colour, status FROM cars"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q)
+        records = cursor.fetchall()
+        if not records:
+            print("No cars found in inventory.")
+            return
+        show_table(["VIN", "Make", "Model", "Colour", "Status"], records)
+    except:
+        print("Failed to view car")
+    finally:
+        cursor.close()
+
+
+
+def file_exists(filename): #CHECKS WHETHER A FILE EXISTS, WITHOUT USING THE os MODULE
+    try:
+        with open(filename, mode="r"):
+            pass
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def validate_email(email): #BASIC EMAIL VALIDATION
+    if "@" in email and "." in email.split("@")[-1]:
+        return True
+    return False
+
+
+def validate_phone(phone): #BASIC PHONE VALIDATION
+    if phone.isdigit() and len(phone) == 10:
+        return True
+    return False
+
+
+def calculate_tax(amount, tax_percent=18): #GST/TAX CALCULATOR
+    tax = (amount * tax_percent) / 100
+    total = amount + tax
+    return tax, total
+
+
+def currency_format(amount): #FORMAT AMOUNT AS CURRENCY
+    return "AED " + str(amount)
+
+
+def show_table(headers, rows): #PRINTS ROWS AS A PRETTY TABLE
+    t = pt.PrettyTable()
+    t.field_names = headers
+    for row in rows:
+        t.add_row(row)
+    print(t)
+
+
+def backup_data(): #BACKUP ALL CSV FILES TO A BACKUP FOLDER
+    print("------------------------------------------------------------")
+    print("                     BACKUP IN PROGRESS                     ")
+    print("------------------------------------------------------------")
+    files_to_backup = ["users.csv", "admin.csv", "employees.csv", "discounts.csv",
+                        "feedback.csv", "service.csv", "testdrive.csv"]
+    stamp = dt.datetime.now().strftime("%Y%m%d")
+    count = 0
+    for filename in files_to_backup:
+        if file_exists(filename):
+            try:
+                with open(filename, mode="r") as src:
+                    content = src.read()
+                backup_name = "backup_" + filename.replace(".csv", "") + "_" + stamp + ".csv"
+                with open(backup_name, mode="w", newline="") as dst:
+                    dst.write(content)
+                count = count + 1
+            except:
+                print("Failed to back up", filename)
+    print(count, "file(s) backed up successfully.")
+    print("------------------------------------------------------------")
+
+
+# ------------------------------------------------------------------------
+#                          VEHICLE / CAR MODULE
+# ------------------------------------------------------------------------
+def update_car(): #UPDATE EXISTING CAR RECORD
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                        UPDATE VEHICLE                      ")
+    print("------------------------------------------------------------")
+    vin = input("Enter VIN of the car to update: ")
+    print("1. Update Make")
+    print("2. Update Model")
+    print("3. Update Colour")
+    print("4. Update Status")
+    ch = int(input("Enter your choice :-"))
+    if ch == 1:
+        field = "make"
+    elif ch == 2:
+        field = "model"
+    elif ch == 3:
+        field = "colour"
+    elif ch == 4:
+        field = "status"
+    else:
+        print("Invalid choice")
+        return
+    new_value = input("Enter new " + field + ": ")
+    q = "UPDATE cars SET " + field + " = %s WHERE vin = %s"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q, (new_value, vin))
+        con.commit()
+        if cursor.rowcount == 0:
+            print("No car found with that VIN.")
+        else:
+            print("Car updated successfully!")
+    except:
+        print("Failed to update car")
+    finally:
+        cursor.close()
+
+
+def delete_car(): #DELETE CAR RECORD
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                        DELETE VEHICLE                      ")
+    print("------------------------------------------------------------")
+    vin = input("Enter VIN of the car to delete: ")
+    confirm = input("Are you sure you want to delete this car? (y/n): ")
+    if confirm.lower() != 'y':
+        print("Delete cancelled.")
+        return
+    q = "DELETE FROM cars WHERE vin = %s"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q, (vin,))
+        con.commit()
+        if cursor.rowcount == 0:
+            print("No car found with that VIN.")
+        else:
+            print("Car deleted successfully!")
+    except:
+        print("Failed to delete car")
+    finally:
+        cursor.close()
+
+
+def search_car(): #SEARCH CARS BY MAKE/MODEL/COLOUR
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                        SEARCH VEHICLE                      ")
+    print("------------------------------------------------------------")
+    print("1. Search by Make")
+    print("2. Search by Model")
+    print("3. Search by Colour")
+    print("4. Search by VIN")
+    ch = int(input("Enter your choice :-"))
+    if ch == 1:
+        field = "make"
+    elif ch == 2:
+        field = "model"
+    elif ch == 3:
+        field = "colour"
+    elif ch == 4:
+        field = "vin"
+    else:
+        print("Invalid choice")
+        return
+    keyword = input("Enter search keyword: ")
+    q = "SELECT vin, make, model, colour, status FROM cars WHERE " + field + " LIKE %s"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q, ("%" + keyword + "%",))
+        records = cursor.fetchall()
+        if not records:
+            print("No matching cars found.")
+        else:
+            show_table(["VIN", "Make", "Model", "Colour", "Status"], records)
+    except:
+        print("Search failed")
+    finally:
+        cursor.close()
+
+
+def sell_car(): #MARK A CAR AS SOLD AND CREATE A SALE RECORD
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                         SELL VEHICLE                       ")
+    print("------------------------------------------------------------")
+    vin = input("Enter VIN of the car being sold: ")
+    customer_name = input("Enter customer name: ")
+    customer_phone = input("Enter customer phone: ")
+    if not validate_phone(customer_phone):
+        print("Invalid phone number, must be 10 digits.")
+        return
+    price = float(input("Enter selling price: "))
+    original_price = price
+    price = apply_discount(price) #APPLIES DISCOUNT CODE (IF ANY) BEFORE TAX
+    tax, total = calculate_tax(price)
+    try:
+        cursor = con.cursor()
+        cursor.execute("UPDATE cars SET status = %s WHERE vin = %s", ("SOLD", vin))
+        q2 = "INSERT INTO sales (vin, customer_name, customer_phone, price, tax, total, sale_date) VALUES (%s,%s,%s,%s,%s,%s,%s)"
+        cursor.execute(q2, (vin, customer_name, customer_phone, price, tax, total, dt.datetime.now()))
+        con.commit()
+        print("------------------------------------------------------------")
+        print("                    VEHICLE SOLD SUCCESSFULLY               ")
+        print("------------------------------------------------------------")
+        print("Original Price :", currency_format(original_price))
+        print("Discount       :", currency_format(original_price - price))
+        print("Price      :", currency_format(price))
+        print("Tax (18%)  :", currency_format(tax))
+        print("Total      :", currency_format(total))
+        generate_invoice(vin, customer_name, customer_phone, price, tax, total)
+    except:
+        print("Failed to complete the sale")
+    finally:
+        cursor.close()
+
+
+def car_management_menu(): #ADMIN SUB MENU FOR CARS
+    while True:
+        print("------------------------------------------------------------")
+        print("                     VEHICLE MANAGEMENT                     ")
+        print("------------------------------------------------------------")
+        print("1. Add Vehicle")
+        print("2. View Vehicles")
+        print("3. Update Vehicle")
+        print("4. Delete Vehicle")
+        print("5. Search Vehicle")
+        print("6. Sell Vehicle")
+        print("7. Back to Admin Menu")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            add_car()
+        elif ch == 2:
+            view_cars()
+        elif ch == 3:
+            update_car()
+        elif ch == 4:
+            delete_car()
+        elif ch == 5:
+            search_car()
+        elif ch == 6:
+            sell_car()
+        elif ch == 7:
+            break
+        else:
+            print("Invalid choice, try again")
+
+
+# ------------------------------------------------------------------------
+#                          EMPLOYEE MODULE
+# ------------------------------------------------------------------------
+def add_employee(): #ADD A NEW EMPLOYEE RECORD (STORED IN CSV)
+    print("------------------------------------------------------------")
+    print("                         ADD EMPLOYEE                       ")
+    print("------------------------------------------------------------")
+    emp_id = input("Enter Employee ID: ")
+    name = input("Enter Employee Name: ")
+    role = input("Enter Role (Sales/Service/Manager): ")
+    phone = input("Enter Phone Number: ")
+    if not validate_phone(phone):
+        print("Invalid phone number, must be 10 digits.")
+        return
+    salary = input("Enter Salary: ")
+    with open("employees.csv", mode="a", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([emp_id, name, role, phone, salary])
+    print("Employee added successfully!")
+
+
+def view_employees(): #VIEW ALL EMPLOYEES
+    print("------------------------------------------------------------")
+    print("                        ALL EMPLOYEES                       ")
+    print("------------------------------------------------------------")
+    if not file_exists("employees.csv"):
+        print("No employees found.")
+        return
+    with open("employees.csv", mode="r") as f:
+        r = csv.reader(f)
+        rows = []
+        for row in r:
+            if row:
+                rows.append(row)
+        if not rows:
+            print("No employees found.")
+        else:
+            show_table(["ID", "Name", "Role", "Phone", "Salary"], rows)
+
+
+def update_employee(): #UPDATE AN EMPLOYEE'S DETAILS
+    if not file_exists("employees.csv"):
+        print("No employees found.")
+        return
+    emp_id = input("Enter Employee ID to update: ")
+    rows = []
+    updated = False
+    with open("employees.csv", mode="r") as f:
+        r = csv.reader(f)
+        for row in r:
+            if row and row[0] == emp_id:
+                print("Current details:", row)
+                name = input("Enter new name (leave blank to keep same): ") or row[1]
+                role = input("Enter new role (leave blank to keep same): ") or row[2]
+                phone = input("Enter new phone (leave blank to keep same): ") or row[3]
+                salary = input("Enter new salary (leave blank to keep same): ") or row[4]
+                rows.append([emp_id, name, role, phone, salary])
+                updated = True
+            else:
+                rows.append(row)
+    if updated:
+        with open("employees.csv", mode="w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerows(rows)
+        print("Employee updated successfully!")
+    else:
+        print("Employee not found.")
+
+
+def delete_employee(): #DELETE AN EMPLOYEE RECORD
+    if not file_exists("employees.csv"):
+        print("No employees found.")
+        return
+    emp_id = input("Enter Employee ID to delete: ")
+    rows = []
+    deleted = False
+    with open("employees.csv", mode="r") as f:
+        r = csv.reader(f)
+        for row in r:
+            if row and row[0] == emp_id:
+                deleted = True
+                continue
+            rows.append(row)
+    if deleted:
+        with open("employees.csv", mode="w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerows(rows)
+        print("Employee deleted successfully!")
+    else:
+        print("Employee not found.")
+
+
+def employee_menu(): #ADMIN SUB MENU FOR EMPLOYEES
+    while True:
+        print("------------------------------------------------------------")
+        print("                     EMPLOYEE MANAGEMENT                    ")
+        print("------------------------------------------------------------")
+        print("1. Add Employee")
+        print("2. View Employees")
+        print("3. Update Employee")
+        print("4. Delete Employee")
+        print("5. Back to Admin Menu")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            add_employee()
+        elif ch == 2:
+            view_employees()
+        elif ch == 3:
+            update_employee()
+        elif ch == 4:
+            delete_employee()
+        elif ch == 5:
+            break
+        else:
+            print("Invalid choice, try again")
+
+def discounts(): #CUSTOMER FACING - VIEW CURRENT DISCOUNTS
+    print("------------------------------------------------------------")
+    print("                     AVAILABLE DISCOUNTS                    ")
+    print("------------------------------------------------------------")
+    if not file_exists("discounts.csv"):
+        print("No discounts available at the moment.")
+        return
+    with open("discounts.csv", mode="r") as f:
+        r = csv.reader(f)
+        rows = []
+        for row in r:
+            if len(row) >= 3:
+                rows.append([row[0], row[1], row[2] + "%"])
+        if not rows:
+            print("No discounts available at the moment.")
+        else:
+            show_table(["Code", "Description", "Discount"], rows)
+
+
+def manage_discounts(): #ADMIN - ADD/UPDATE/DELETE DISCOUNTS
+    while True:
+        print("------------------------------------------------------------")
+        print("                     DISCOUNT MANAGEMENT                    ")
+        print("------------------------------------------------------------")
+        print("1. Add Discount")
+        print("2. View Discounts")
+        print("3. Delete Discount")
+        print("4. Back to Admin Menu")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            code = input("Enter Discount Code: ")
+            desc = input("Enter Discount Description: ")
+            percent = input("Enter Discount Percentage: ")
+            with open("discounts.csv", mode="a", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow([code, desc, percent])
+            print("Discount added successfully!")
+        elif ch == 2:
+            discounts()
+        elif ch == 3:
+            code = input("Enter Discount Code to delete: ")
+            if not file_exists("discounts.csv"):
+                print("No discounts found.")
+                continue
+            rows = []
+            deleted = False
+            with open("discounts.csv", mode="r") as f:
+                r = csv.reader(f)
+                for row in r:
+                    if row and row[0] == code:
+                        deleted = True
+                        continue
+                    rows.append(row)
+            with open("discounts.csv", mode="w", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerows(rows)
+            if deleted:
+                print("Discount deleted successfully!")
+            else:
+                print("Discount code not found.")
+        elif ch == 4:
+            break
+        else:
+            print("Invalid choice, try again")
+
+
+def apply_discount(amount): #APPLY A DISCOUNT CODE TO AN AMOUNT
+    code = input("Enter discount code (or leave blank to skip): ")
+    if code == "":
+        return amount
+    if not file_exists("discounts.csv"):
+        print("No discounts available.")
+        return amount
+    with open("discounts.csv", mode="r") as f:
+        r = csv.reader(f)
+        for row in r:
+            if row and row[0] == code:
+                percent = float(row[2])
+                new_amount = amount - (amount * percent / 100)
+                print("Discount applied! New amount:", currency_format(new_amount))
+                return new_amount
+    print("Invalid discount code.")
+    return amount
+
+
+# ------------------------------------------------------------------------
+#                          SALES / INVOICE MODULE
+# ------------------------------------------------------------------------
+def generate_invoice(vin, customer_name, customer_phone, price, tax, total): #PRINTS/SAVES AN INVOICE
+    invoice_no = "INV" + dt.datetime.now().strftime("%Y%m%d")
+    print("------------------------------------------------------------")
+    print("                          INVOICE                           ")
+    print("------------------------------------------------------------")
+    print("Invoice No   :", invoice_no)
+    print("Date         :", dt.datetime.now())
+    print("Customer     :", customer_name)
+    print("Phone        :", customer_phone)
+    print("Vehicle VIN  :", vin)
+    print("Price        :", currency_format(price))
+    print("Tax          :", currency_format(tax))
+    print("Total        :", currency_format(total))
+    print("------------------------------------------------------------")
+    try:
+        with open("invoice_" + invoice_no + ".txt", mode="w") as f:
+            f.write("INVOICE " + invoice_no + "\n")
+            f.write("Date: " + str(dt.datetime.now()) + "\n")
+            f.write("Customer: " + customer_name + "\n")
+            f.write("Phone: " + customer_phone + "\n")
+            f.write("VIN: " + vin + "\n")
+            f.write("Price: " + currency_format(price) + "\n")
+            f.write("Tax: " + currency_format(tax) + "\n")
+            f.write("Total: " + currency_format(total) + "\n")
+        print("Invoice saved as invoice_" + invoice_no + ".txt")
+    except:
+        print("Could not save invoice file")
+
+
+def view_sales(): #VIEW ALL SALES FROM THE DATABASE
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                          ALL SALES                         ")
+    print("------------------------------------------------------------")
+    q = "SELECT vin, customer_name, customer_phone, price, tax, total, sale_date FROM sales"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q)
+        records = cursor.fetchall()
+        if not records:
+            print("No sales found.")
+            return
+        show_table(["VIN", "Customer", "Phone", "Price", "Tax", "Total", "Sale Date"], records)
+    except:
+        print("Failed to fetch sales")
+    finally:
+        cursor.close()
+
+
+def sales_report(): #TOTAL REVENUE REPORT
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                        SALES REPORT                        ")
+    print("------------------------------------------------------------")
+    q = "SELECT COUNT(*), SUM(total) FROM sales"
+    try:
+        cursor = con.cursor()
+        cursor.execute(q)
+        result = cursor.fetchone()
+        count = result[0] if result[0] else 0
+        total = result[1] if result[1] else 0
+        show_table(["Total Vehicles Sold", "Total Revenue"], [[count, currency_format(total)]])
+    except:
+        print("Failed to generate sales report")
+    finally:
+        cursor.close()
+
+
+# ------------------------------------------------------------------------
+#                          SERVICE BOOKING MODULE
+# ------------------------------------------------------------------------
+def book_service(): #CUSTOMER BOOKS A SERVICE APPOINTMENT
+    print("------------------------------------------------------------")
+    print("                      BOOK SERVICE                          ")
+    print("------------------------------------------------------------")
+    vin = input("Enter Vehicle VIN: ")
+    customer_name = input("Enter your name: ")
+    phone = input("Enter your phone number: ")
+    if not validate_phone(phone):
+        print("Invalid phone number, must be 10 digits.")
+        return
+    issue = input("Describe the issue: ")
+    date = input("Enter preferred date (DD-MM-YYYY): ")
+    with open("service.csv", mode="a", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([vin, customer_name, phone, issue, date, "PENDING"])
+    print("Service booked successfully! We will contact you soon.")
+
+
+def view_service_bookings(): #ADMIN VIEWS ALL SERVICE BOOKINGS
+    print("------------------------------------------------------------")
+    print("                    SERVICE BOOKINGS                        ")
+    print("------------------------------------------------------------")
+    if not file_exists("service.csv"):
+        print("No service bookings found.")
+        return
+    with open("service.csv", mode="r") as f:
+        r = csv.reader(f)
+        rows = []
+        for row in r:
+            if row:
+                rows.append(row)
+        if not rows:
+            print("No service bookings found.")
+        else:
+            show_table(["VIN", "Customer", "Phone", "Issue", "Date", "Status"], rows)
+
+
+def update_service_status(): #ADMIN UPDATES SERVICE STATUS
+    if not file_exists("service.csv"):
+        print("No service bookings found.")
+        return
+    vin = input("Enter Vehicle VIN of the booking to update: ")
+    new_status = input("Enter new status (PENDING/IN PROGRESS/COMPLETED): ")
+    rows = []
+    updated = False
+    with open("service.csv", mode="r") as f:
+        r = csv.reader(f)
+        for row in r:
+            if row and row[0] == vin and not updated:
+                row[5] = new_status
+                updated = True
+            rows.append(row)
+    with open("service.csv", mode="w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerows(rows)
+    if updated:
+        print("Service status updated successfully!")
+    else:
+        print("No booking found for that VIN.")
+
+
+def service_menu(): #SERVICE SUB MENU
+    while True:
+        print("------------------------------------------------------------")
+        print("                       SERVICE CENTER                       ")
+        print("------------------------------------------------------------")
+        print("1. Book Service")
+        print("2. View Service Bookings")
+        print("3. Update Service Status")
+        print("4. Back")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            book_service()
+        elif ch == 2:
+            view_service_bookings()
+        elif ch == 3:
+            update_service_status()
+        elif ch == 4:
+            break
+        else:
+            print("Invalid choice, try again")
+
+
+# ------------------------------------------------------------------------
+#                          FEEDBACK MODULE
+# ------------------------------------------------------------------------
+def add_feedback(): #CUSTOMER ADDS FEEDBACK
+    print("------------------------------------------------------------")
+    print("                        FEEDBACK                            ")
+    print("------------------------------------------------------------")
+    name = input("Enter your name: ")
+    rating = input("Rate us out of 5: ")
+    comments = input("Enter your comments: ")
+    with open("feedback.csv", mode="a", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([name, rating, comments, dt.datetime.now()])
+    print("Thank you for your feedback!")
+
+
+def view_feedback(): #ADMIN VIEWS ALL FEEDBACK
+    print("------------------------------------------------------------")
+    print("                       ALL FEEDBACK                         ")
+    print("------------------------------------------------------------")
+    if not file_exists("feedback.csv"):
+        print("No feedback found.")
+        return
+    with open("feedback.csv", mode="r") as f:
+        r = csv.reader(f)
+        rows = []
+        for row in r:
+            if row:
+                rows.append(row)
+        if not rows:
+            print("No feedback found.")
+        else:
+            show_table(["Name", "Rating", "Comments", "Date"], rows)
+
+
+def book_test_drive(): #CUSTOMER BOOKS A TEST DRIVE
+    print("------------------------------------------------------------")
+    print("                     BOOK TEST DRIVE                        ")
+    print("------------------------------------------------------------")
+    vin = input("Enter Vehicle VIN you want to test drive: ")
+    name = input("Enter your name: ")
+    phone = input("Enter your phone number: ")
+    if not validate_phone(phone):
+        print("Invalid phone number, must be 10 digits.")
+        return
+    date = input("Enter preferred date (DD-MM-YYYY): ")
+    with open("testdrive.csv", mode="a", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([vin, name, phone, date])
+    print("Test drive booked successfully!")
+
+
+def view_test_drives(): #ADMIN VIEWS ALL TEST DRIVE BOOKINGS
+    print("------------------------------------------------------------")
+    print("                    TEST DRIVE BOOKINGS                     ")
+    print("------------------------------------------------------------")
+    if not file_exists("testdrive.csv"):
+        print("No test drive bookings found.")
+        return
+    with open("testdrive.csv", mode="r") as f:
+        r = csv.reader(f)
+        rows = []
+        for row in r:
+            if row:
+                rows.append(row)
+        if not rows:
+            print("No test drive bookings found.")
+        else:
+            show_table(["VIN", "Name", "Phone", "Date"], rows)
+
+def inventory_report(): #REPORT OF AVAILABLE VS SOLD CARS
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                     INVENTORY REPORT                       ")
+    print("------------------------------------------------------------")
+    try:
+        cursor = con.cursor()
+        cursor.execute("SELECT COUNT(*) FROM cars WHERE status = 'AVAILABLE' OR status IS NULL")
+        available = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM cars WHERE status = 'SOLD'")
+        sold = cursor.fetchone()[0]
+        show_table(["Available Vehicles", "Sold Vehicles", "Total Vehicles"], [[available, sold, available + sold]])
+    except:
+        print("Failed to generate inventory report")
+    finally:
+        cursor.close()
+
+
+def top_selling_report(): #TOP SELLING MAKES/MODELS
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                    TOP SELLING VEHICLES                    ")
+    print("------------------------------------------------------------")
+    q = """SELECT cars.make, cars.model, COUNT(*) as total_sold
+           FROM sales JOIN cars ON sales.vin = cars.vin
+           GROUP BY cars.make, cars.model
+           ORDER BY total_sold DESC LIMIT 5"""
+    try:
+        cursor = con.cursor()
+        cursor.execute(q)
+        records = cursor.fetchall()
+        if not records:
+            print("No sales data available yet.")
+            return
+        rank = 1
+        rows = []
+        for i in records:
+            rows.append([rank, i[0], i[1], i[2]])
+            rank = rank + 1
+        show_table(["Rank", "Make", "Model", "Units Sold"], rows)
+    except:
+        print("Failed to generate top selling report")
+    finally:
+        cursor.close()
+
+
+def export_report_csv(): #EXPORT INVENTORY TO A CSV FILE
+    import mysql.connector as mycon
+    con = mycon.connect(host='localhost', user='root', password='ROOT', database='auto_db')
+    print("------------------------------------------------------------")
+    print("                     EXPORT INVENTORY                       ")
+    print("------------------------------------------------------------")
+    try:
+        cursor = con.cursor()
+        cursor.execute("SELECT vin, make, model, colour, status FROM cars")
+        records = cursor.fetchall()
+        filename = "inventory_export_" + dt.datetime.now().strftime("%Y%m%d") + ".csv"
+        with open(filename, mode="w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["VIN", "Make", "Model", "Colour", "Status"])
+            writer.writerows(records)
+        print("Inventory exported to", filename)
+    except:
+        print("Failed to export inventory")
+    finally:
+        cursor.close()
+
+
+def reports_menu(): #ADMIN REPORTS SUB MENU
+    while True:
+        print("------------------------------------------------------------")
+        print("                          REPORTS                            ")
+        print("------------------------------------------------------------")
+        print("1. Inventory Report")
+        print("2. Sales Report")
+        print("3. Top Selling Vehicles")
+        print("4. Export Inventory to CSV (Backup)")
+        print("5. Back to Admin Menu")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            inventory_report()
+        elif ch == 2:
+            sales_report()
+        elif ch == 3:
+            top_selling_report()
+        elif ch == 4:
+            export_report_csv()
+        elif ch == 5:
+            break
+        else:
+            print("Invalid choice, try again")
+
+
+# ------------------------------------------------------------------------
+#                          ADMIN MAIN MENU
+# ------------------------------------------------------------------------
+def admin1(): #MAIN ADMIN INTERFACE
+    while True:
+        print("------------------------------------------------------------")
+        print("                       ADMIN DASHBOARD                      ")
+        print("------------------------------------------------------------")
+        print("1. Vehicle Management")
+        print("2. Employee Management")
+        print("3. Discount Management")
+        print("4. View All Sales")
+        print("5. Service Bookings")
+        print("6. View Test Drive Bookings")
+        print("7. View Customer Feedback")
+        print("8. Reports")
+        print("9. Backup Data")
+        print("10. Logout")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            car_management_menu()
+        elif ch == 2:
+            employee_menu()
+        elif ch == 3:
+            manage_discounts()
+        elif ch == 4:
+            view_sales()
+        elif ch == 5:
+            service_menu()
+        elif ch == 6:
+            view_test_drives()
+        elif ch == 7:
+            view_feedback()
+        elif ch == 8:
+            reports_menu()
+        elif ch == 9:
+            backup_data()
+        elif ch == 10:
+            print("Logging out of Admin Dashboard...")
+            login()
+            break
+        else:
+            print("Invalid choice, try again")
+
+def customer_extras_menu(): #EXTRA CUSTOMER FEATURES
+    while True:
+        print("------------------------------------------------------------")
+        print("                     MORE FEATURES                          ")
+        print("------------------------------------------------------------")
+        print("1. Search Vehicles")
+        print("2. Book a Test Drive")
+        print("3. Book a Service")
+        print("4. Leave Feedback")
+        print("5. Back")
+        print("------------------------------------------------------------")
+        ch = int(input("Enter your choice :-"))
+        if ch == 1:
+            search_car()
+        elif ch == 2:
+            book_test_drive()
+        elif ch == 3:
+            book_service()
+        elif ch == 4:
+            add_feedback()
+        elif ch == 5:
+            break
+        elif ch==0:
+            print("WHat are you doing here, welcome to secret easter egg, LAst vhrimsatas")
+        else:
+            print("Invalid choice, try again")
+
+
+login()
+
